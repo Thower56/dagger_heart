@@ -1,0 +1,44 @@
+<header class="mb-4">
+  <p class="text-uppercase small text-body-secondary">Gather your party</p>
+  <h1 class="display-4">Adventure awaits.</h1>
+  <p class="lead text-body-secondary">Your campaigns, together in one place.</p>
+</header>
+<p class="alert alert-warning small">
+  Local preview: accounts and campaign permissions are coming next.
+  This currently shows every campaign created in the GM app.
+</p>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h2 class="h3 mb-0">Campaigns</h2>
+  <button class="btn btn-outline-secondary btn-sm" type="button" (click)="reload()"
+    [disabled]="loading()">Refresh</button>
+</div>
+
+<section class="d-grid gap-3" aria-label="Campaign directory" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <p class="d-flex align-items-center gap-2" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Loading campaigns...
+    </p>
+  }
+  @if (error()) {
+    <p class="alert alert-danger" role="alert">{{ error() }}</p>
+  }
+  @if (!loading() && !error() && campaigns().length === 0) {
+    <div class="empty-state card">
+      <div class="card-body">
+        <h3 class="h4">Your story is just beginning</h3>
+        <p class="mb-0">Ask your GM to create a campaign in the web app, then tap Refresh.</p>
+      </div>
+    </div>
+  }
+  @for (campaign of campaigns(); track campaign.id) {
+    <app-campaign-card [campaign]="campaign" />
+  }
+</section>
+
+<section class="border-top mt-5 pt-4 text-body-secondary" aria-labelledby="next-heading">
+  <h2 class="h6 text-uppercase" id="next-heading">On the horizon</h2>
+  <p>Character sheets / Inventory / Unlocked lore / Chat</p>
+  <small>These features are planned, not available in this starter.</small>
+</section>

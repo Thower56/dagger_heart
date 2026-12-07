@@ -1,0 +1,77 @@
+<header class="mb-4">
+  <p class="text-uppercase small text-body-secondary">The storyteller's table</p>
+  <h1 class="display-5">Your next story starts here.</h1>
+  <p class="lead text-body-secondary">Create a campaign and give your world a home.</p>
+</header>
+
+<p class="alert alert-warning">
+  Development only: accounts and permissions are not implemented. Both apps currently share
+  this campaign directory. Do not enter private campaign secrets yet.
+</p>
+
+<div class="row g-4 align-items-start">
+  <section class="col-12 col-lg-7" aria-labelledby="campaigns-heading" [attr.aria-busy]="loading()">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 id="campaigns-heading" class="h3 mb-0">Campaigns</h2>
+      <button class="secondary btn btn-outline-secondary" type="button" (click)="reload()"
+        [disabled]="loading() || saving()">Refresh</button>
+    </div>
+    @if (loading()) {
+      <p role="status">Loading campaigns...</p>
+    }
+    @if (loadError()) {
+      <p class="alert alert-danger" role="alert">{{ loadError() }}</p>
+    }
+    @if (!loading() && !loadError() && campaigns().length === 0) {
+      <div class="empty-state card text-center">
+        <div class="card-body py-5">
+          <h3 class="h4">A world waiting to be written</h3>
+          <p class="text-body-secondary mb-0">
+            Create your first campaign using the form. It will also appear in the player app.
+          </p>
+        </div>
+      </div>
+    }
+    <div class="d-grid gap-3">
+      @for (campaign of campaigns(); track campaign.id) {
+        <app-campaign-card [campaign]="campaign" />
+      }
+    </div>
+  </section>
+
+  <section class="col-12 col-lg-5" aria-labelledby="create-heading">
+    <div class="card">
+      <div class="card-body p-4">
+        <h2 id="create-heading" class="h3 mb-4">New campaign</h2>
+        <form #campaignForm="ngForm" (ngSubmit)="createCampaign()">
+          <div class="mb-3">
+            <label class="form-label" for="campaign-name">Campaign name</label>
+            <input class="form-control" id="campaign-name" name="name" [(ngModel)]="name"
+              required maxlength="100" placeholder="The Ashen Coast" [disabled]="saving()" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="campaign-description">Description (optional)</label>
+            <textarea class="form-control" id="campaign-description" name="description"
+              [(ngModel)]="description" maxlength="2000" rows="5"
+              placeholder="Where does your adventure begin?" [disabled]="saving()"
+              aria-describedby="description-help"></textarea>
+            <p class="form-text" id="description-help">
+              A short, player-visible introduction. Keep GM secrets out of this field.
+            </p>
+          </div>
+          @if (saveError()) {
+            <p class="alert alert-danger" role="alert">{{ saveError() }}</p>
+          }
+          <p class="text-success" role="status">{{ notice() }}</p>
+          <button class="btn btn-primary w-100" type="submit"
+            [disabled]="campaignForm.invalid || !name.trim() || saving() || loading()">
+            {{ saving() ? 'Creating...' : 'Create campaign' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+<footer class="text-body-secondary small mt-4">
+  Map-first storytelling is next. Your campaigns are saved in SQLite now.
+</footer>

@@ -1,0 +1,4 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+body { min-width: 320px; background: var(--bs-tertiary-bg); }
+app-header > header { padding-top: env(safe-area-inset-top); }

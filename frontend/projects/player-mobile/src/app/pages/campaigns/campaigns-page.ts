@@ -1,0 +1,39 @@
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CampaignCard } from '@shared/components/campaign-card/campaign-card';
+import { Campaign } from '@shared/models/campaign';
+import { CampaignApi } from '@shared/services/campaign-api.service';
+import { campaignErrorMessage } from '@shared/utils/campaign-error-message';
+import { finalize } from 'rxjs';
+
+@Component({
+  selector: 'app-campaigns-page',
+  imports: [CampaignCard],
+  templateUrl: './campaigns-page.html',
+})
+export class CampaignsPage implements OnInit {
+  private readonly api = inject(CampaignApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly campaigns = signal<Campaign[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly error = signal('');
+
+  ngOnInit(): void {
+    this.reload();
+  }
+
+  protected reload(): void {
+    if (this.loading()) return;
+
+    this.loading.set(true);
+    this.error.set('');
+    this.api.list().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loading.set(false)),
+    ).subscribe({
+      next: (campaigns) => this.campaigns.set(campaigns),
+      error: (error: unknown) => this.error.set(campaignErrorMessage(error)),
+    });
+  }
+}

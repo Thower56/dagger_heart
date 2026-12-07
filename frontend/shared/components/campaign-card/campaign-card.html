@@ -1,0 +1,10 @@
+<article class="campaign-card card h-100">
+  <div class="card-body">
+    <p class="text-uppercase small text-body-secondary mb-2">Campaign</p>
+    <h3 class="card-title h4">{{ campaign().name }}</h3>
+    <p class="description card-text">{{ campaign().description || 'No description yet.' }}</p>
+    <small class="text-body-secondary">
+      Created {{ campaign().createdAt | date: 'mediumDate' }}
+    </small>
+  </div>
+</article>
