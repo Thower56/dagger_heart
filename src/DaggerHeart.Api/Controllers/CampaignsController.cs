@@ -1,5 +1,7 @@
 using DaggerHeart.Api.Data;
 using DaggerHeart.Api.Features.Campaigns;
+using DaggerHeart.Api.Features.Users;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,10 +31,15 @@ public sealed class CampaignsController(CampaignDbContext database) : Controller
         return campaign is null ? NotFound() : Ok(CampaignResponse.From(campaign));
     }
 
+    [Authorize]
     [HttpPost]
-    public async Task<ActionResult<CampaignResponse>> Create(
-        CreateCampaignRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CampaignResponse>> Create(CreateCampaignRequest request, CancellationToken cancellationToken)
     {
+        if (!User.TryGetPlayerId(out var playerId))
+        {
+            return Unauthorized();
+        }
+
         var name = request.Name?.Trim() ?? "";
         var description = request.Description?.Trim() ?? "";
 
@@ -62,6 +69,12 @@ public sealed class CampaignsController(CampaignDbContext database) : Controller
         };
 
         database.Campaigns.Add(campaign);
+        database.CampaignMembers.Add(new CampaignMember
+        {
+            CampaignId = campaign.Id,
+            PlayerId = playerId,
+            Role = CampaignRole.Gm
+        });
         await database.SaveChangesAsync(cancellationToken);
 
         return Created($"/api/campaigns/{campaign.Id}", CampaignResponse.From(campaign));

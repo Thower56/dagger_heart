@@ -1,10 +1,15 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using DaggerHeart.Api.Data;
 using DaggerHeart.Api.Features.Campaigns;
+using DaggerHeart.Api.Features.Users;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DaggerHeart.Api.Tests;
 
@@ -44,7 +49,7 @@ public sealed class CampaignApiTests : IDisposable
     public async Task CreatedCampaignIsTrimmedAndCanBeRetrieved()
     {
         using var factory = CreateFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         using var response = await client.PostAsJsonAsync("/api/campaigns",
             new CreateCampaignRequest("  Ashen Coast  ", "  A new adventure.  "));
@@ -67,7 +72,7 @@ public sealed class CampaignApiTests : IDisposable
     {
         Guid campaignId;
         using (var factory = CreateFactory())
-        using (var client = factory.CreateClient())
+        using (var client = await CreateAuthenticatedClientAsync(factory))
         using (var response = await client.PostAsJsonAsync("/api/campaigns",
             new CreateCampaignRequest("Persistent world", null)))
         {
@@ -91,7 +96,7 @@ public sealed class CampaignApiTests : IDisposable
     public async Task CampaignListIsOrderedByName()
     {
         using var factory = CreateFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
         using var first = await client.PostAsJsonAsync("/api/campaigns", new CreateCampaignRequest("Zephyr", ""));
         using var second = await client.PostAsJsonAsync("/api/campaigns", new CreateCampaignRequest("Ashen", ""));
         first.EnsureSuccessStatusCode();
@@ -128,7 +133,7 @@ public sealed class CampaignApiTests : IDisposable
     public async Task MaximumFieldLengthsAreAccepted()
     {
         using var factory = CreateFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         using var response = await client.PostAsJsonAsync("/api/campaigns",
             new CreateCampaignRequest(new string('n', 100), new string('d', 2000)));
@@ -157,10 +162,134 @@ public sealed class CampaignApiTests : IDisposable
         Assert.Contains("no authentication", exception.Message);
     }
 
-    private async Task AssertInvalidRequest(CreateCampaignRequest request, string field)
+    [Fact]
+    public async Task CreatingCampaignWithoutSignInReturnsUnauthorized()
     {
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync("/api/campaigns", new CreateCampaignRequest("Ashen", ""));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CampaignCreatorBecomesGm()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var auth = await RegisterAsync(client, "gm@example.com");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+
+        using var response = await client.PostAsJsonAsync("/api/campaigns", new CreateCampaignRequest("Ashen", ""));
+        var created = await response.Content.ReadFromJsonAsync<CampaignResponse>();
+
+        Assert.NotNull(created);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<CampaignDbContext>();
+        var member = await database.CampaignMembers.SingleAsync(x => x.CampaignId == created.Id);
+        Assert.Equal(auth.Player.Id, member.PlayerId);
+        Assert.Equal(CampaignRole.Gm, member.Role);
+    }
+
+    [Fact]
+    public async Task RegisterThenLoginReturnsToken()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        await RegisterAsync(client, "Player@Example.com");
+
+        using var response = await client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(" player@example.com ", "correct horse"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(auth);
+        Assert.False(string.IsNullOrEmpty(auth.Token));
+        Assert.Equal("player@example.com", auth.Player.Email);
+    }
+
+    [Fact]
+    public async Task WrongPasswordAndUnknownEmailBothReturnUnauthorized()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        await RegisterAsync(client, "player@example.com");
+
+        using var wrongPassword = await client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest("player@example.com", "wrong password"));
+        using var unknownEmail = await client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest("nobody@example.com", "correct horse"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, unknownEmail.StatusCode);
+    }
+
+    [Fact]
+    public async Task DuplicateEmailIsRejected()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        await RegisterAsync(client, "player@example.com");
+
+        using var response = await client.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest("Other", "PLAYER@example.com", "correct horse"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("", "a@example.com", "correct horse", "Name")]
+    [InlineData("Ana", "not-an-email", "correct horse", "Email")]
+    [InlineData("Ana", "a@example.com", "short", "Password")]
+    public async Task InvalidRegistrationIsRejected(string name, string email, string password, string field)
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest(name, email, password));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Contains(field, problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task MeReturnsSignedInPlayer()
+    {
+        using var factory = CreateFactory();
+        using var client = await CreateAuthenticatedClientAsync(factory);
+
+        var me = await client.GetFromJsonAsync<PlayerResponse>("/api/auth/me");
+
+        Assert.NotNull(me);
+        Assert.Equal("test@example.com", me.Email);
+    }
+
+    private static async Task<AuthResponse> RegisterAsync(HttpClient client, string email)
+    {
+        using var response = await client.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest("Test Player", email, "correct horse"));
+        response.EnsureSuccessStatusCode();
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(auth);
+        return auth;
+    }
+
+    private static async Task<HttpClient> CreateAuthenticatedClientAsync(WebApplicationFactory<Program> factory)
+    {
+        var client = factory.CreateClient();
+        var auth = await RegisterAsync(client, "test@example.com");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        return client;
+    }
+
+    private async Task AssertInvalidRequest(CreateCampaignRequest request, string field)
+    {
+        using var factory = CreateFactory();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         using var response = await client.PostAsJsonAsync("/api/campaigns", request);
 

@@ -1,5 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
 using DaggerHeart.Api.Data;
+using DaggerHeart.Api.Features.Users;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +16,33 @@ if (!builder.Environment.IsDevelopment())
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+
+// Without a configured key, a random one is used and tokens stop working on restart.
+var configuredKey = builder.Configuration["Jwt:SigningKey"];
+var keyBytes = string.IsNullOrWhiteSpace(configuredKey)
+    ? RandomNumberGenerator.GetBytes(64)
+    : Encoding.UTF8.GetBytes(configuredKey);
+if (keyBytes.Length < 32)
+{
+    throw new InvalidOperationException("Jwt:SigningKey must be at least 32 characters.");
+}
+
+var signingKey = new SymmetricSecurityKey(keyBytes);
+builder.Services.AddSingleton(signingKey);
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = TokenService.Issuer,
+            ValidAudience = TokenService.Audience,
+            IssuerSigningKey = signingKey,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization();
 builder.Services.AddDbContext<CampaignDbContext>((services, options) =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
@@ -35,6 +67,9 @@ await using (var scope = app.Services.CreateAsyncScope())
     var database = scope.ServiceProvider.GetRequiredService<CampaignDbContext>();
     await database.Database.MigrateAsync();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
