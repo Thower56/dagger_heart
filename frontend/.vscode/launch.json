@@ -3,18 +3,18 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "ng serve",
+      "name": "GM web app",
       "type": "chrome",
       "request": "launch",
-      "preLaunchTask": "npm: start",
+      "preLaunchTask": "yarn: start:Gm",
       "url": "http://localhost:4200/"
     },
     {
-      "name": "ng test",
+      "name": "Player app",
       "type": "chrome",
       "request": "launch",
-      "preLaunchTask": "npm: test",
-      "url": "http://localhost:9876/debug.html"
+      "preLaunchTask": "yarn: start:player",
+      "url": "http://localhost:4300/"
     }
   ]
 }

@@ -6,19 +6,37 @@ there is no Ionic UI dependency and no Bootstrap JavaScript plugin setup.
 ## Commands
 
 ```powershell
-npm ci
-npm run start:gm
+yarn install --immutable
+yarn start:Gm
 # Separate terminal:
-npm run start:player
+yarn start:player
 ```
 
 The API must also run on `http://localhost:5274`. Development proxies forward `/api` to it.
 See the [root setup guide](../README.md) for backend startup and local .NET SDK setup.
 
 ```powershell
-npm test
-npm run build
+yarn test
+yarn build
 ```
+
+Yarn 4.19.0 is pinned in `package.json`. Enable the Yarn shim with `corepack enable`
+if needed, or use `corepack yarn` instead of `yarn`. Both apps share one `yarn.lock`
+and use regular `node_modules` for Angular and Capacitor compatibility.
+
+| Shortcut | Action |
+|---|---|
+| `yarn start` / `yarn start:Gm` | Start GM app on port 4200 |
+| `yarn start:player` | Start player app on port 4300 |
+| `yarn build` | Build both apps |
+| `yarn build:Gm` | Build GM app |
+| `yarn build:player` | Build player app |
+| `yarn test` | Run both test suites once |
+| `yarn mobile:sync` | Build player app and sync native projects |
+
+Lowercase `start:gm` and `build:gm` remain available for compatibility.
+Run all shortcuts from this `frontend` directory. For dependency changes, use
+`yarn add` / `yarn remove` and commit the updated `yarn.lock`; do not generate an npm lockfile.
 
 ## Folder responsibilities
 
@@ -39,11 +57,11 @@ for future app-specific code, not duplicate copies of the shared client.
 Generate new code from this workspace directory:
 
 ```powershell
-npx ng generate component pages/maps --project gm-web
-npx ng generate component components/map-toolbar --project gm-web
-npx ng generate service services/map --project gm-web
-npx ng generate interface models/map --project gm-web
-npx ng generate component pages/character --project player-mobile
+yarn ng generate component pages/maps --project gm-web
+yarn ng generate component components/map-toolbar --project gm-web
+yarn ng generate service services/map --project gm-web
+yarn ng generate interface models/map --project gm-web
+yarn ng generate component pages/character --project player-mobile
 ```
 
 Add a lazy `loadComponent` route for a new page in the appropriate `app.routes.ts`.

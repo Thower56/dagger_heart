@@ -3,14 +3,16 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "npm run start:gm",
+    "start": "yarn start:Gm",
+    "start:Gm": "ng serve gm-web --port 4200",
     "start:gm": "ng serve gm-web --port 4200",
     "start:player": "ng serve player-mobile --port 4300",
-    "build": "npm run build:gm && npm run build:player",
+    "build": "yarn build:Gm && yarn build:player",
+    "build:Gm": "ng build gm-web",
     "build:gm": "ng build gm-web",
     "build:player": "ng build player-mobile",
     "test": "ng test --watch=false",
-    "mobile:sync": "npm run build:player && cap sync",
+    "mobile:sync": "yarn build:player && cap sync",
     "mobile:android": "cap open android",
     "mobile:ios": "cap open ios"
   },
@@ -30,7 +32,7 @@
   "engines": {
     "node": ">=24.0.0 <25"
   },
-  "packageManager": "npm@11.6.2",
+  "packageManager": "yarn@4.19.0",
   "dependencies": {
     "@angular/common": "^21.1.0",
     "@angular/compiler": "^21.1.0",

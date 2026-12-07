@@ -12,7 +12,11 @@ the player app to see them. Campaigns persist across API restarts.
 ## Requirements
 
 - .NET 10 SDK.
-- Node.js 24 and npm.
+- Node.js 24 and Yarn 4.19.0 (pinned in the frontend package manifest).
+
+With Corepack installed, run `corepack enable` once to enable the `yarn` command.
+The workspace selects its pinned Yarn version automatically. If enabling shims requires
+administrator access, use `corepack yarn` in place of `yarn` in the commands below.
 
 During setup, a .NET 10 SDK was installed locally on this Windows machine without replacing
 the system SDK. To use it, run this in each backend terminal:
@@ -38,15 +42,15 @@ In a second terminal:
 
 ```powershell
 Set-Location frontend
-npm ci
-npm run start:gm
+yarn install --immutable
+yarn start:Gm
 ```
 
 In a third terminal:
 
 ```powershell
 Set-Location frontend
-npm run start:player
+yarn start:player
 ```
 
 | Application | Address |
@@ -137,8 +141,8 @@ dotnet ef migrations add YourMigrationName --project src\DaggerHeart.Api --outpu
 ```powershell
 dotnet test DaggerHeart.slnx
 Set-Location frontend
-npm test
-npm run build
+yarn test
+yarn build
 ```
 
 The frontend test command runs both applications. Build outputs are under
@@ -152,14 +156,14 @@ Ionic; Ionic is not installed or required. Native projects have not been generat
 When ready, from `frontend`:
 
 ```powershell
-npm run build:player
-npx cap add android
-npm run mobile:sync
-npm run mobile:android
+yarn build:player
+yarn exec cap add android
+yarn mobile:sync
+yarn mobile:android
 ```
 
 Android requires Android Studio and the SDK/JDK supported by Capacitor 9. iOS requires macOS
-and Xcode; generate it there with `npx cap add ios`.
+and Xcode; generate it there with `yarn exec cap add ios`.
 
 The default `/api` URL works through the Angular dev proxy, not inside a packaged native app.
 Before device deployment, configure an absolute HTTPS API URL in the player's production
@@ -174,5 +178,5 @@ for the native client. Do not expose this unauthenticated development API to a n
 - Next features: map uploads and markers, NPCs, organizations, character sheets, inventory,
   selective lore sharing, then persistent SignalR chat/presence.
 - No game rules text or artwork is bundled.
-- The scaffold currently reports npm development-tool dependency advisories. Production-only
+- The scaffold currently reports development-tool dependency advisories. Production-only
   dependency audit is clean at setup; do not apply forced major-version downgrades as a shortcut.

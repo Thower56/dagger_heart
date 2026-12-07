@@ -3,8 +3,11 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "type": "npm",
-      "script": "start",
+      "label": "yarn: start:Gm",
+      "type": "shell",
+      "command": "yarn",
+      "args": ["start:Gm"],
+      "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
@@ -21,8 +24,11 @@
       }
     },
     {
-      "type": "npm",
-      "script": "test",
+      "label": "yarn: start:player",
+      "type": "shell",
+      "command": "yarn",
+      "args": ["start:player"],
+      "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
