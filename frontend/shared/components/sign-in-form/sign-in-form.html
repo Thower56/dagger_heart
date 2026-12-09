@@ -1,0 +1,50 @@
+<div class="card shadow-sm">
+  <div class="card-body p-4">
+    <ul class="nav nav-pills nav-fill mb-4" role="tablist" aria-label="Account">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link w-100" type="button" role="tab" [class.active]="mode() === 'sign-in'"
+          [attr.aria-selected]="mode() === 'sign-in'" (click)="setMode('sign-in')">Sign in</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link w-100" type="button" role="tab" [class.active]="mode() === 'register'"
+          [attr.aria-selected]="mode() === 'register'" (click)="setMode('register')">Create account</button>
+      </li>
+    </ul>
+
+    <form #authForm="ngForm" (ngSubmit)="submit()" novalidate>
+      @if (mode() === 'register') {
+        <div class="mb-3">
+          <label class="form-label" for="auth-name">Name</label>
+          <input class="form-control" id="auth-name" name="name" [(ngModel)]="name" required
+            [maxlength]="rules.nameMaxLength" autocomplete="name" [disabled]="busy()" />
+        </div>
+      }
+      <div class="mb-3">
+        <label class="form-label" for="auth-email">Email</label>
+        <input class="form-control" id="auth-email" name="email" type="email" [(ngModel)]="email" required
+          [maxlength]="rules.emailMaxLength" autocomplete="email" inputmode="email" [disabled]="busy()" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="auth-password">Password</label>
+        <input class="form-control" id="auth-password" name="password" type="password" [(ngModel)]="password"
+          required [minlength]="rules.passwordMinLength" [maxlength]="rules.passwordMaxLength"
+          [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+          aria-describedby="auth-password-help" [disabled]="busy()" />
+        @if (mode() === 'register') {
+          <p class="form-text" id="auth-password-help">At least {{ rules.passwordMinLength }} characters.</p>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="alert alert-danger" role="alert">{{ error() }}</p>
+      }
+
+      <button class="btn btn-primary w-100" type="submit" [disabled]="busy()">
+        @if (busy()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        }
+        {{ mode() === 'register' ? 'Create account' : 'Sign in' }}
+      </button>
+    </form>
+  </div>
+</div>

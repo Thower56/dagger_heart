@@ -24,7 +24,7 @@ Checked items are implemented in the starter; unchecked items remain to be built
 
 ## 1. Accounts, campaigns, and permissions
 
-- [ ] GM and player sign-in/sign-out.
+- [x] GM and player sign-in/sign-out.
 - [ ] Invite players to a campaign and manage campaign membership.
 - [ ] Assign GM/player roles and character ownership.
 - [ ] Enforce permissions in backend controllers, file downloads, and real-time messages.
@@ -37,7 +37,7 @@ Checked items are implemented in the starter; unchecked items remain to be built
 - [ ] Make an interactive map the main GM dashboard.
 - [ ] Upload world, region, town, and building maps.
 - [ ] Use Leaflet for uploaded fantasy maps and marker navigation.
-- [ ] Pan and zoom maps.
+- [x] Pan and zoom maps.
 - [ ] Add, move, edit, and remove map markers.
 - [ ] Link markers to locations, NPCs, organizations, notes, and events.
 - [ ] Open marker details in a side panel.
@@ -46,7 +46,7 @@ Checked items are implemented in the starter; unchecked items remain to be built
 - [ ] Filter markers by category.
 - [ ] Hide unrevealed locations and markers from players.
 - [ ] Display upcoming events, session notes, and online players beside the map.
-- [ ] Validate uploads and restrict access to private maps and images.
+- [x] Validate uploads and restrict access to private maps and images.
 
 ## 3. Locations, cities, and world notes
 

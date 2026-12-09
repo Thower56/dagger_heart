@@ -1,0 +1,14 @@
+@if (campaign().inviteCode) {
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="small text-body-secondary">Invite code</span>
+      <code class="invite-code fs-5 user-select-all">{{ code() }}</code>
+      <span class="ms-auto d-flex gap-2">
+        <button class="btn btn-outline-primary btn-sm" type="button" (click)="copy()">Copy</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="regenerate()"
+          [disabled]="busy()">New code</button>
+      </span>
+    </div>
+    <p class="small text-body-secondary mb-0 mt-1 invite-status" aria-live="polite">{{ status() }}</p>
+  </div>
+}

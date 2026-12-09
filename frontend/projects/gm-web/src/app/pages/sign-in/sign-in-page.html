@@ -1,0 +1,31 @@
+<div class="row g-5 align-items-center py-lg-4">
+  <section class="col-12 col-lg-6" aria-labelledby="landing-heading">
+    <p class="text-uppercase small text-body-secondary mb-2">The storyteller's table</p>
+    <h1 id="landing-heading" class="display-4 mb-3">Run your world from one place.</h1>
+    <p class="lead text-body-secondary mb-4">
+      Daggerheart GM keeps your campaigns, your players, and your secrets organized, so you can
+      focus on the story at the table.
+    </p>
+    <ul class="list-unstyled d-grid gap-3 mb-0">
+      <li class="d-flex gap-3">
+        <span class="badge text-bg-primary align-self-start">1</span>
+        <span><strong>Create a campaign.</strong> You become its GM automatically.</span>
+      </li>
+      <li class="d-flex gap-3">
+        <span class="badge text-bg-primary align-self-start">2</span>
+        <span><strong>Share the invite code.</strong> Players join from the player app on their phones.</span>
+      </li>
+      <li class="d-flex gap-3">
+        <span class="badge text-bg-primary align-self-start">3</span>
+        <span><strong>Keep secrets secret.</strong> Players only ever see campaigns they belong to.</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="col-12 col-lg-5 offset-lg-1" aria-label="Sign in or create an account">
+    <app-sign-in-form (signedIn)="onSignedIn()" />
+    <p class="small text-body-secondary text-center mt-3 mb-0">
+      Players use the same account in the player app.
+    </p>
+  </section>
+</div>

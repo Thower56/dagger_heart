@@ -3,6 +3,9 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    // Apps import ./shared through @shared/*, so the source root must be this workspace folder,
+    // not each project's folder (TypeScript otherwise reports TS6059 for every shared import).
+    "rootDir": ".",
     "paths": {
       "@shared/*": ["./shared/*"]
     },

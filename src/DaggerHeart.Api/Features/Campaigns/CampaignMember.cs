@@ -1,6 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace DaggerHeart.Api.Features.Campaigns;
 
-public enum CampaignRole { Player, Gm }
+[JsonConverter(typeof(JsonStringEnumConverter<CampaignRole>))]
+public enum CampaignRole
+{
+    [JsonStringEnumMemberName("player")] Player,
+    [JsonStringEnumMemberName("gm")] Gm
+}
 
 public sealed class CampaignMember
 {

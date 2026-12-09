@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using DaggerHeart.Api.Data;
+using DaggerHeart.Api.Features.Maps;
 using DaggerHeart.Api.Features.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,7 @@ if (keyBytes.Length < 32)
 var signingKey = new SymmetricSecurityKey(keyBytes);
 builder.Services.AddSingleton(signingKey);
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton<UploadStorage>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

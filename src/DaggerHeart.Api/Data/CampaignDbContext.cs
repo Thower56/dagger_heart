@@ -1,4 +1,5 @@
 using DaggerHeart.Api.Features.Campaigns;
+using DaggerHeart.Api.Features.Maps;
 using DaggerHeart.Api.Features.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ public sealed class CampaignDbContext(DbContextOptions<CampaignDbContext> option
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
     public DbSet<Player> Players => Set<Player>();
+    public DbSet<CampaignMap> CampaignMaps => Set<CampaignMap>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -17,6 +19,9 @@ public sealed class CampaignDbContext(DbContextOptions<CampaignDbContext> option
         campaign.Property(x => x.Name).HasMaxLength(CampaignRules.NameMaxLength).IsRequired();
         campaign.Property(x => x.Description).HasMaxLength(CampaignRules.DescriptionMaxLength).IsRequired();
         campaign.Property(x => x.CreatedAt).IsRequired();
+        campaign.Property(x => x.InviteCode).HasMaxLength(CampaignRules.InviteCodeLength).IsRequired();
+        campaign.HasIndex(x => x.InviteCode).IsUnique();
+        campaign.HasQueryFilter(x => x.DeletedAt == null);
 
         var player = modelBuilder.Entity<Player>();
         player.HasKey(x => x.Id);
@@ -30,5 +35,13 @@ public sealed class CampaignDbContext(DbContextOptions<CampaignDbContext> option
         member.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
         member.HasOne<Campaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
         member.HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+
+        var map = modelBuilder.Entity<CampaignMap>();
+        map.HasKey(x => x.Id);
+        map.Property(x => x.Name).HasMaxLength(MapRules.NameMaxLength).IsRequired();
+        map.Property(x => x.FileName).HasMaxLength(64).IsRequired();
+        map.Property(x => x.ContentType).HasMaxLength(32).IsRequired();
+        map.HasIndex(x => x.CampaignId);
+        map.HasOne<Campaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
     }
 }

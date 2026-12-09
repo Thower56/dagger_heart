@@ -1,0 +1,85 @@
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a routerLink="/campaigns">Campaigns</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ campaign()?.name ?? 'Campaign' }}</li>
+  </ol>
+</nav>
+
+@if (loading()) {
+  <p role="status">Loading campaign...</p>
+} @else if (loadError()) {
+  <div class="alert alert-danger" role="alert">
+    {{ loadError() }} <a routerLink="/campaigns" class="alert-link">Back to campaigns</a>
+  </div>
+} @else if (campaign(); as campaign) {
+  <div class="row g-4">
+    <section class="col-12 col-lg-9" aria-label="Map">
+      @if (imageUrl(); as url) {
+        <app-map-viewer class="map-frame border rounded" [imageUrl]="url" />
+      } @else if (imageError()) {
+        <p class="alert alert-danger" role="alert">{{ imageError() }}</p>
+      } @else if (maps().length === 0) {
+        <div class="empty-map card map-frame d-flex align-items-center justify-content-center text-center">
+          <div class="card-body d-flex flex-column justify-content-center">
+            <h2 class="h4">No map yet</h2>
+            <p class="text-body-secondary mb-0">
+              Upload a world map with the form beside this panel. You can pan and zoom it once it is here.
+            </p>
+          </div>
+        </div>
+      } @else {
+        <p class="map-frame d-flex align-items-center justify-content-center bg-body-secondary rounded mb-0"
+          role="status">Loading map...</p>
+      }
+    </section>
+
+    <aside class="col-12 col-lg-3 d-grid gap-3 align-content-start">
+      <div class="card">
+        <div class="card-body">
+          <h1 class="h4">{{ campaign.name }}</h1>
+          <p class="description text-body-secondary small mb-0">{{ campaign.description || 'No description yet.' }}</p>
+        </div>
+        <div class="card-footer bg-transparent">
+          <app-invite-code [campaign]="campaign" (changed)="campaignChanged($event)" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">Maps</h2>
+          @if (maps().length) {
+            <div class="list-group mb-3">
+              @for (map of maps(); track map.id) {
+                <button type="button" class="list-group-item list-group-item-action"
+                  [class.active]="map.id === selectedMapId()" [attr.aria-current]="map.id === selectedMapId()"
+                  (click)="selectMap(map)">{{ map.name }}</button>
+              }
+            </div>
+          }
+
+          <form #uploadForm="ngForm" (ngSubmit)="upload(uploadForm)">
+            <div class="mb-2">
+              <label class="form-label small" for="map-file">Map image</label>
+              <input class="form-control form-control-sm" id="map-file" name="file" type="file"
+                accept="image/png,image/jpeg,image/webp" (change)="onFileChosen($event)" [disabled]="uploading()"
+                aria-describedby="map-file-help" />
+              <p class="form-text" id="map-file-help">PNG, JPEG, or WebP, up to 20 MB. Only you can see it.</p>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small" for="map-name">Name (optional)</label>
+              <input class="form-control form-control-sm" id="map-name" name="name" [(ngModel)]="mapName"
+                [maxlength]="rules.nameMaxLength" placeholder="World map" [disabled]="uploading()" />
+            </div>
+            @if (uploadError()) {
+              <p class="text-danger small upload-error" role="alert">{{ uploadError() }}</p>
+            }
+            <button class="btn btn-primary btn-sm w-100" type="submit"
+              [disabled]="!file || uploading() || !!uploadError()">
+              {{ uploading() ? 'Uploading...' : 'Upload map' }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+}

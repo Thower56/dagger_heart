@@ -101,9 +101,25 @@ See the [frontend guide](frontend/README.md) for generation commands.
 | Method | Route | Behavior |
 |---|---|---|
 | GET | `/api/health` | Process health |
-| GET | `/api/campaigns` | Campaign directory ordered by name |
-| GET | `/api/campaigns/{id}` | Campaign or 404 |
-| POST | `/api/campaigns` | Create campaign, return 201 and a Location header |
+| POST | `/api/auth/register` | Create an account and return a token |
+| POST | `/api/auth/login` | Sign in and return a token |
+| GET | `/api/auth/me` | Signed-in account |
+| GET | `/api/campaigns` | Campaigns the caller belongs to, with their role, ordered by name |
+| GET | `/api/campaigns/{id}` | Campaign, or 404 for non-members |
+| POST | `/api/campaigns` | Create campaign (caller becomes GM), return 201 and a Location header |
+| PUT | `/api/campaigns/{id}` | GM: edit name and description (409 while archived) |
+| POST | `/api/campaigns/{id}/archive`, `/restore` | GM: archive or restore |
+| DELETE | `/api/campaigns/{id}` | GM: soft delete (row kept, hidden from everyone, invite code stops working) |
+| POST | `/api/campaigns/{id}/invite-code` | GM: replace the invite code |
+| POST | `/api/campaigns/join` | Join as a player with `{ "inviteCode": "..." }` |
+| GET | `/api/campaigns/{id}/members` | Members; emails are included only for the GM |
+| DELETE | `/api/campaigns/{id}/members/{playerId}` | GM removes a player, or a player leaves |
+| GET | `/api/campaigns/{id}/maps` | GM: the campaign's maps |
+| POST | `/api/campaigns/{id}/maps` | GM: upload a map (multipart `file`, optional `name`; PNG/JPEG/WebP up to 20 MB) |
+| GET | `/api/campaigns/{id}/maps/{mapId}/image` | GM: the map image |
+
+All campaign routes require a `Bearer` token. Non-members get 404 rather than 403 so campaign
+ids cannot be probed. Only the GM receives the invite code. Roles serialize as `"gm"` / `"player"`.
 
 Create request:
 
@@ -125,8 +141,12 @@ Override its location through configuration, for example:
 $env:ConnectionStrings__Campaigns = 'Data Source=C:\DaggerheartData\campaigns.db'
 ```
 
-Create the containing directory first when using a custom location. Back up the database while
-the API is stopped; include uploaded files once uploads are implemented.
+Create the containing directory first when using a custom location.
+
+Uploaded map images are stored under `src\DaggerHeart.Api\App_Data\uploads` (also ignored by Git),
+or wherever `Storage__UploadsPath` points. Uploads are identified by their content, not their file
+name, and are served only to the campaign's GM. Back up the database and the uploads folder together,
+while the API is stopped.
 
 For future schema changes:
 
@@ -172,9 +192,13 @@ for the native client. Do not expose this unauthenticated development API to a n
 
 ## Deliberate limits and next steps
 
-- **Local only:** no authentication or campaign authorization yet. The backend refuses to start
-  outside Development. All campaigns are visible to both clients; do not store secrets.
-- Implement accounts, GM/player memberships, and character ownership before real player use.
+- **Local only:** both apps open on a sign-in/register landing page, and campaigns are visible only to
+  their members. The backend still refuses to start outside Development: it has no HTTPS or
+  production configuration yet. Without `Jwt:SigningKey` configured, a random key is generated at
+  startup, so everyone is signed out whenever the API restarts.
+- The session token is kept in the browser's localStorage. Joining by invite code and managing
+  members are available in the API but have no screens yet. Character ownership comes with
+  character sheets.
 - Next features: map uploads and markers, NPCs, organizations, character sheets, inventory,
   selective lore sharing, then persistent SignalR chat/presence.
 - No game rules text or artwork is bundled.

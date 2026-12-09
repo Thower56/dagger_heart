@@ -1,9 +1,17 @@
 <header class="border-bottom bg-body-tertiary">
-  <nav class="container navbar gap-3" aria-label="GM navigation">
-    <a class="navbar-brand fw-semibold" routerLink="/">Daggerheart GM</a>
-    <a class="nav-link" routerLink="/campaigns" routerLinkActive="fw-bold" ariaCurrentWhenActive="page">
-      Campaigns
-    </a>
-    <span class="badge text-bg-secondary ms-auto">Local development</span>
+  <!-- The container sits inside the navbar: on one element, .navbar's zero side padding overrides it. -->
+  <nav class="navbar" aria-label="GM navigation">
+    <div class="container gap-3">
+      <a class="navbar-brand fw-semibold" routerLink="/">Daggerheart GM</a>
+      @if (auth.player(); as player) {
+        <a class="nav-link" routerLink="/campaigns" routerLinkActive="fw-bold" ariaCurrentWhenActive="page">
+          Campaigns
+        </a>
+        <span class="ms-auto d-flex align-items-center gap-3">
+          <span class="text-body-secondary small">Signed in as <strong>{{ player.name }}</strong></span>
+          <button class="btn btn-outline-secondary btn-sm" type="button" (click)="signOut()">Sign out</button>
+        </span>
+      }
+    </div>
   </nav>
 </header>

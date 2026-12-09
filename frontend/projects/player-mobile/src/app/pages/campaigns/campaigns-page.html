@@ -1,16 +1,33 @@
-<header class="mb-4">
+<header class="m-4">
   <p class="text-uppercase small text-body-secondary">Gather your party</p>
   <h1 class="display-4">Adventure awaits.</h1>
   <p class="lead text-body-secondary">Your campaigns, together in one place.</p>
 </header>
-<p class="alert alert-warning small">
-  Local preview: accounts and campaign permissions are coming next.
-  This currently shows every campaign created in the GM app.
-</p>
+
+<section class="card mb-4" aria-labelledby="join-heading">
+  <div class="card-body">
+    <h2 id="join-heading" class="h5">Join a campaign</h2>
+    <form class="d-flex gap-2" (ngSubmit)="join()">
+      <label class="visually-hidden" for="invite-code">Invite code</label>
+      <input class="form-control text-uppercase" id="invite-code" name="inviteCode" [(ngModel)]="inviteCode"
+        placeholder="ABCDE-12345" autocomplete="off" autocapitalize="characters" spellcheck="false"
+        maxlength="20" [disabled]="joining()" />
+      <button class="btn btn-primary text-nowrap" type="submit" [disabled]="joining() || !inviteCode.trim()">
+        {{ joining() ? 'Joining...' : 'Join' }}
+      </button>
+    </form>
+    @if (joinError()) {
+      <p class="text-danger small mb-0 mt-2 join-error" role="alert">{{ joinError() }}</p>
+    }
+    @if (joinNotice()) {
+      <p class="text-success small mb-0 mt-2 join-notice" aria-live="polite">{{ joinNotice() }}</p>
+    }
+  </div>
+</section>
 
 <div class="d-flex align-items-center justify-content-between mb-3">
   <h2 class="h3 mb-0">Campaigns</h2>
-  <button class="btn btn-outline-secondary btn-sm" type="button" (click)="reload()"
+  <button class="refresh btn btn-outline-secondary btn-sm" type="button" (click)="reload()"
     [disabled]="loading()">Refresh</button>
 </div>
 
@@ -28,7 +45,7 @@
     <div class="empty-state card">
       <div class="card-body">
         <h3 class="h4">Your story is just beginning</h3>
-        <p class="mb-0">Ask your GM to create a campaign in the web app, then tap Refresh.</p>
+        <p class="mb-0">Ask your GM for an invite code and enter it above.</p>
       </div>
     </div>
   }

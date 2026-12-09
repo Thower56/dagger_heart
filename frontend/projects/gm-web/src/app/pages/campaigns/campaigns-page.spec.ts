@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Campaign } from '@shared/models/campaign';
 import { CampaignsPage } from './campaigns-page';
 
@@ -9,6 +10,9 @@ const campaign: Campaign = {
   name: 'The Ashen Coast',
   description: 'A story by the sea.',
   createdAt: '2026-12-01T12:00:00Z',
+  archivedAt: null,
+  role: 'gm',
+  inviteCode: 'ABCDE23456',
 };
 
 describe('GM workspace', () => {
@@ -17,12 +21,15 @@ describe('GM workspace', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [CampaignsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+  });
 
   function render(campaigns: Campaign[] = []) {
     const fixture = TestBed.createComponent(CampaignsPage);
@@ -39,6 +46,50 @@ describe('GM workspace', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Your next story');
     expect(element.querySelector('.campaign-card')?.textContent).toContain(campaign.name);
     expect(element.querySelector('.campaign-card')?.textContent).toContain(campaign.description);
+    expect(element.querySelector('.campaign-card a')?.getAttribute('href')).toBe(`/campaigns/${campaign.id}`);
+  });
+
+  it('lists only campaigns the signed-in user runs as GM', () => {
+    const playing: Campaign = { ...campaign, id: 'f0e1d2c3-0000-4000-8000-000000000000', name: 'A game I play in', role: 'player', inviteCode: null };
+    const fixture = render([campaign, playing]);
+    const cards = fixture.nativeElement.querySelectorAll('.campaign-card');
+
+    expect(cards.length).toBe(1);
+    expect(cards[0].textContent).toContain(campaign.name);
+  });
+
+  it('shows the invite code and replaces it on request', () => {
+    const fixture = render([campaign]);
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.invite-code')?.textContent).toContain('ABCDE-23456');
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('New code'))!.click();
+    const request = http.expectOne(`/api/campaigns/${campaign.id}/invite-code`);
+    expect(request.request.method).toBe('POST');
+    request.flush({ ...campaign, inviteCode: 'ZZZZZ99999' });
+    fixture.detectChanges();
+
+    expect(element.querySelector('.invite-code')?.textContent).toContain('ZZZZZ-99999');
+    expect(element.querySelector('.invite-status')?.textContent).toContain('old code no longer works');
+  });
+
+  it('soft-deletes a campaign after confirmation', () => {
+    const fixture = render([campaign]);
+    const element: HTMLElement = fixture.nativeElement;
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+
+    element.querySelector<HTMLButtonElement>('button.delete')!.click();
+    http.expectNone(`/api/campaigns/${campaign.id}`);
+
+    element.querySelector<HTMLButtonElement>('button.delete')!.click();
+    const request = http.expectOne(`/api/campaigns/${campaign.id}`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('.campaign-card')).toBeNull();
   });
 
   it('shows an honest empty state', () => {
@@ -46,6 +97,7 @@ describe('GM workspace', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     expect(element.querySelector('.empty-state')?.textContent).toContain('Create your first campaign');
+    expect(element.querySelector('.alert-warning')).toBeNull();
     expect(element.querySelector('.campaign-card')).toBeNull();
   });
 

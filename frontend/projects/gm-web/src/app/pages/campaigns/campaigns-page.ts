@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CampaignCard } from '@shared/components/campaign-card/campaign-card';
+import { InviteCode } from '../../components/invite-code/invite-code';
 import { Campaign } from '@shared/models/campaign';
 import { CampaignApi } from '@shared/services/campaign-api.service';
 import { campaignErrorMessage } from '@shared/utils/campaign-error-message';
@@ -9,7 +10,7 @@ import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-campaigns-page',
-  imports: [CampaignCard, FormsModule],
+  imports: [CampaignCard, FormsModule, InviteCode],
   templateUrl: './campaigns-page.html',
 })
 export class CampaignsPage implements OnInit {
@@ -22,6 +23,8 @@ export class CampaignsPage implements OnInit {
   protected readonly loadError = signal('');
   protected readonly saveError = signal('');
   protected readonly notice = signal('');
+  protected readonly deletingId = signal<string | null>(null);
+  protected readonly deleteError = signal('');
   protected name = '';
   protected description = '';
 
@@ -38,8 +41,30 @@ export class CampaignsPage implements OnInit {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false)),
     ).subscribe({
-      next: (campaigns) => this.campaigns.set(campaigns),
+      // The GM app manages campaigns you run; ones you play in belong to the player app.
+      next: (campaigns) => this.campaigns.set(campaigns.filter((c) => c.role === 'gm')),
       error: (error: unknown) => this.loadError.set(campaignErrorMessage(error)),
+    });
+  }
+
+  protected replaceCampaign(updated: Campaign): void {
+    this.campaigns.update((campaigns) => campaigns.map((c) => c.id === updated.id ? updated : c));
+  }
+
+  protected deleteCampaign(campaign: Campaign): void {
+    if (this.deletingId()) return;
+    const confirmed = confirm(
+      `Delete "${campaign.name}"? It disappears for you and every player, and its invite code stops working.`);
+    if (!confirmed) return;
+
+    this.deletingId.set(campaign.id);
+    this.deleteError.set('');
+    this.api.delete(campaign.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.deletingId.set(null)),
+    ).subscribe({
+      next: () => this.campaigns.update((campaigns) => campaigns.filter((c) => c.id !== campaign.id)),
+      error: () => this.deleteError.set(`"${campaign.name}" could not be deleted. Please try again.`),
     });
   }
 

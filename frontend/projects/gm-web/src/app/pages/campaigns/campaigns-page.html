@@ -4,9 +4,8 @@
   <p class="lead text-body-secondary">Create a campaign and give your world a home.</p>
 </header>
 
-<p class="alert alert-warning">
-  Development only: accounts and permissions are not implemented. Both apps currently share
-  this campaign directory. Do not enter private campaign secrets yet.
+<p class="alert alert-info">
+  Only you and players who join with your invite code can see a campaign.
 </p>
 
 <div class="row g-4 align-items-start">
@@ -19,6 +18,9 @@
     @if (loading()) {
       <p role="status">Loading campaigns...</p>
     }
+    @if (deleteError()) {
+      <p class="alert alert-danger" role="alert">{{ deleteError() }}</p>
+    }
     @if (loadError()) {
       <p class="alert alert-danger" role="alert">{{ loadError() }}</p>
     }
@@ -27,14 +29,24 @@
         <div class="card-body py-5">
           <h3 class="h4">A world waiting to be written</h3>
           <p class="text-body-secondary mb-0">
-            Create your first campaign using the form. It will also appear in the player app.
+            Create your first campaign using the form. You will be its GM.
           </p>
         </div>
       </div>
     }
     <div class="d-grid gap-3">
       @for (campaign of campaigns(); track campaign.id) {
-        <app-campaign-card [campaign]="campaign" />
+        <app-campaign-card [campaign]="campaign" [link]="['/campaigns', campaign.id]">
+          <div cardFooter class="card-footer bg-transparent d-grid gap-2">
+            <app-invite-code [campaign]="campaign" (changed)="replaceCampaign($event)" />
+            <div class="text-end">
+              <button class="delete btn btn-link btn-sm link-danger p-0" type="button"
+                (click)="deleteCampaign(campaign)" [disabled]="deletingId() === campaign.id">
+                {{ deletingId() === campaign.id ? 'Deleting...' : 'Delete campaign' }}
+              </button>
+            </div>
+          </div>
+        </app-campaign-card>
       }
     </div>
   </section>
