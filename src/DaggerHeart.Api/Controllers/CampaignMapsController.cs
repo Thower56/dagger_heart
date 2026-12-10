@@ -1,32 +1,26 @@
 using DaggerHeart.Api.Data;
-using DaggerHeart.Api.Features.Campaigns;
 using DaggerHeart.Api.Features.Maps;
-using DaggerHeart.Api.Features.Users;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace DaggerHeart.Api.Controllers;
 
 /// <summary>
-/// Campaign maps. GM only for now: there is no per-map player visibility yet, and maps can reveal
-/// unexplored places, so players get 403 until reveal rules exist.
+/// Campaign maps. The GM uploads and manages them; players see only maps the GM has revealed, since an
+/// unrevealed map can give away places the party has not found yet.
 /// </summary>
-[Authorize]
-[ApiController]
 [Route("api/campaigns/{campaignId:guid}/maps")]
-public sealed class CampaignMapsController(CampaignDbContext database, UploadStorage storage) : ControllerBase
+public sealed class CampaignMapsController(CampaignDbContext database, UploadStorage storage) : CampaignControllerBase(database)
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CampaignMapResponse>>> List(Guid campaignId, CancellationToken cancellationToken)
     {
-        if (await RequireGmAsync(campaignId, cancellationToken) is { } failure)
+        if (await AuthorizeAsync(campaignId, cancellationToken) is { } failure)
         {
             return failure;
         }
 
-        var maps = await database.CampaignMaps.AsNoTracking()
-            .Where(x => x.CampaignId == campaignId)
+        var maps = await Visible(campaignId).AsNoTracking()
             .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
@@ -39,7 +33,7 @@ public sealed class CampaignMapsController(CampaignDbContext database, UploadSto
     public async Task<ActionResult<CampaignMapResponse>> Upload(
         Guid campaignId, [FromForm] string? name, IFormFile? file, CancellationToken cancellationToken)
     {
-        if (await RequireGmAsync(campaignId, cancellationToken) is { } failure)
+        if (await AuthorizeAsync(campaignId, cancellationToken, gmOnly: true) is { } failure)
         {
             return failure;
         }
@@ -100,10 +94,10 @@ public sealed class CampaignMapsController(CampaignDbContext database, UploadSto
             await file.CopyToAsync(target, cancellationToken);
         }
 
-        database.CampaignMaps.Add(map);
+        Database.CampaignMaps.Add(map);
         try
         {
-            await database.SaveChangesAsync(cancellationToken);
+            await Database.SaveChangesAsync(cancellationToken);
         }
         catch
         {
@@ -117,13 +111,12 @@ public sealed class CampaignMapsController(CampaignDbContext database, UploadSto
     [HttpGet("{mapId:guid}/image")]
     public async Task<IActionResult> Image(Guid campaignId, Guid mapId, CancellationToken cancellationToken)
     {
-        if (await RequireGmAsync(campaignId, cancellationToken) is { } failure)
+        if (await AuthorizeAsync(campaignId, cancellationToken) is { } failure)
         {
             return failure;
         }
 
-        var map = await database.CampaignMaps.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == mapId && x.CampaignId == campaignId, cancellationToken);
+        var map = await Visible(campaignId).AsNoTracking().SingleOrDefaultAsync(x => x.Id == mapId, cancellationToken);
         var path = map is null ? null : Path.Combine(storage.MapDirectory(campaignId), map.FileName);
         if (map is null || !System.IO.File.Exists(path))
         {
@@ -136,18 +129,63 @@ public sealed class CampaignMapsController(CampaignDbContext database, UploadSto
         return PhysicalFile(path!, map.ContentType);
     }
 
-    private async Task<ActionResult?> RequireGmAsync(Guid campaignId, CancellationToken cancellationToken)
+    [HttpPatch("{mapId:guid}")]
+    public async Task<ActionResult<CampaignMapResponse>> Update(Guid campaignId, Guid mapId, UpdateMapRequest request, CancellationToken cancellationToken)
     {
-        if (!User.TryGetPlayerId(out var playerId))
+        if (await AuthorizeAsync(campaignId, cancellationToken, gmOnly: true) is { } failure)
         {
-            return Unauthorized();
+            return failure;
         }
 
-        return await database.GetRoleAsync(campaignId, playerId, cancellationToken) switch
+        var map = await Database.CampaignMaps.SingleOrDefaultAsync(x => x.Id == mapId && x.CampaignId == campaignId, cancellationToken);
+        if (map is null)
         {
-            null => NotFound(),
-            CampaignRole.Gm => null,
-            _ => Forbid()
-        };
+            return NotFound();
+        }
+
+        if (request.Name is not null)
+        {
+            map.Name = ValidText(request.Name, "Name", MapRules.NameMaxLength, required: true);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        map.IsRevealed = request.IsRevealed ?? map.IsRevealed;
+        await Database.SaveChangesAsync(cancellationToken);
+        return Ok(CampaignMapResponse.From(map));
     }
+
+    [HttpDelete("{mapId:guid}")]
+    public async Task<IActionResult> Delete(Guid campaignId, Guid mapId, CancellationToken cancellationToken)
+    {
+        if (await AuthorizeAsync(campaignId, cancellationToken, gmOnly: true) is { } failure)
+        {
+            return failure;
+        }
+
+        var map = await Database.CampaignMaps.SingleOrDefaultAsync(x => x.Id == mapId && x.CampaignId == campaignId, cancellationToken);
+        if (map is null)
+        {
+            return NotFound();
+        }
+
+        Database.CampaignMaps.Remove(map);
+        await Database.SaveChangesAsync(cancellationToken);
+        // The row is gone, so the file is unreachable even if deleting it fails.
+        try
+        {
+            System.IO.File.Delete(Path.Combine(storage.MapDirectory(campaignId), map.FileName));
+        }
+        catch (IOException)
+        {
+        }
+
+        return NoContent();
+    }
+
+    private IQueryable<CampaignMap> Visible(Guid campaignId) =>
+        Database.CampaignMaps.Where(x => x.CampaignId == campaignId && (IsGm || x.IsRevealed));
 }

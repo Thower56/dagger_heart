@@ -4,9 +4,13 @@
     <div class="container gap-2">
       <a class="navbar-brand fw-semibold" routerLink="/">Daggerheart</a>
       @if (auth.player(); as player) {
-        <a class="nav-link" routerLink="/campaigns" routerLinkActive="fw-bold" ariaCurrentWhenActive="page">
-          Campaigns
-        </a>
+        <!-- The last campaign opened stays "active" until another one is opened. -->
+        @if (campaignStore.campaign(); as campaign) {
+          <a class="nav-link" [routerLink]="['/campaigns', campaign.id]" routerLinkActive="fw-bold"
+            [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+            dashboard
+          </a>
+        }
         <button class="btn btn-outline-secondary btn-sm ms-auto" type="button" (click)="signOut()"
           [attr.aria-label]="'Sign out ' + player.name">Sign out</button>
       } @else {

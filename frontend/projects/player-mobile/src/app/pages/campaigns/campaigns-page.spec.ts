@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CampaignsPage } from './campaigns-page';
 
 describe('Player companion', () => {
@@ -10,6 +11,7 @@ describe('Player companion', () => {
     TestBed.configureTestingModule({
       imports: [CampaignsPage],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],

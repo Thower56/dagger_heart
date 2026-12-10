@@ -13,16 +13,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DaggerHeart.Api.Tests;
-
-public sealed class CampaignApiTests : IDisposable
+public sealed class CampaignApiTests : ApiTestBase
 {
-    private readonly string directory = Path.Combine(Path.GetTempPath(), $"daggerheart-tests-{Guid.NewGuid():N}");
-
-    public CampaignApiTests()
-    {
-        Directory.CreateDirectory(directory);
-    }
-
     [Fact]
     public async Task HealthEndpointReturnsOk()
     {
@@ -525,121 +517,6 @@ public sealed class CampaignApiTests : IDisposable
         Assert.NotNull(stored.DeletedAt);
     }
 
-    // Smallest valid PNG signature plus padding; the API only inspects the leading bytes.
-    private static readonly byte[] PngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8];
-
-    private static MultipartFormDataContent MapForm(byte[] bytes, string fileName, string? name = null)
-    {
-        var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        form.Add(file, "file", fileName);
-        if (name is not null)
-        {
-            form.Add(new StringContent(name), "name");
-        }
-        return form;
-    }
-
-    [Fact]
-    public async Task GmCanUploadListAndDownloadMap()
-    {
-        using var factory = CreateFactory();
-        using var gm = await CreateAuthenticatedClientAsync(factory);
-        var campaign = await CreateCampaignAsync(gm, "Ashen");
-
-        using var upload = await gm.PostAsync($"/api/campaigns/{campaign.Id}/maps", MapForm(PngBytes, "world-map.png"));
-        var map = await upload.Content.ReadFromJsonAsync<CampaignMapResponse>();
-        var maps = await gm.GetFromJsonAsync<CampaignMapResponse[]>($"/api/campaigns/{campaign.Id}/maps");
-        using var image = await gm.GetAsync($"/api/campaigns/{campaign.Id}/maps/{map!.Id}/image");
-
-        Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
-        Assert.Equal("world-map", map.Name);
-        Assert.Equal(map.Id, Assert.Single(maps!).Id);
-        Assert.Equal(HttpStatusCode.OK, image.StatusCode);
-        Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(PngBytes, await image.Content.ReadAsByteArrayAsync());
-        Assert.Contains("nosniff", image.Headers.GetValues("X-Content-Type-Options"));
-    }
-
-    [Theory]
-    [InlineData(new byte[0])]
-    [InlineData(new byte[] { (byte)'<', (byte)'s', (byte)'v', (byte)'g', (byte)'>' })]
-    public async Task NonImageMapUploadsAreRejected(byte[] bytes)
-    {
-        using var factory = CreateFactory();
-        using var gm = await CreateAuthenticatedClientAsync(factory);
-        var campaign = await CreateCampaignAsync(gm, "Ashen");
-
-        using var upload = await gm.PostAsync($"/api/campaigns/{campaign.Id}/maps", MapForm(bytes, "map.png", "World"));
-
-        Assert.Equal(HttpStatusCode.BadRequest, upload.StatusCode);
-        Assert.Empty((await gm.GetFromJsonAsync<CampaignMapResponse[]>($"/api/campaigns/{campaign.Id}/maps"))!);
-    }
-
-    [Fact]
-    public async Task OnlyTheGmCanUseMaps()
-    {
-        using var factory = CreateFactory();
-        using var gm = await CreateAuthenticatedClientAsync(factory, "gm@example.com");
-        using var player = await CreateAuthenticatedClientAsync(factory, "player@example.com");
-        using var outsider = await CreateAuthenticatedClientAsync(factory, "outsider@example.com");
-        var campaign = await CreateCampaignAsync(gm, "Ashen");
-        await JoinAsync(player, campaign.InviteCode!);
-        using var upload = await gm.PostAsync($"/api/campaigns/{campaign.Id}/maps", MapForm(PngBytes, "map.png", "World"));
-        var map = await upload.Content.ReadFromJsonAsync<CampaignMapResponse>();
-        var imageUrl = $"/api/campaigns/{campaign.Id}/maps/{map!.Id}/image";
-
-        using var playerImage = await player.GetAsync(imageUrl);
-        using var playerList = await player.GetAsync($"/api/campaigns/{campaign.Id}/maps");
-        using var playerUpload = await player.PostAsync($"/api/campaigns/{campaign.Id}/maps", MapForm(PngBytes, "x.png"));
-        using var outsiderImage = await outsider.GetAsync(imageUrl);
-        using var anonymousImage = await factory.CreateClient().GetAsync(imageUrl);
-
-        Assert.Equal(HttpStatusCode.Forbidden, playerImage.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, playerList.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, playerUpload.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, outsiderImage.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymousImage.StatusCode);
-    }
-
-    private static async Task<AuthResponse> RegisterAsync(HttpClient client, string email)
-    {
-        using var response = await client.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest("Test Player", email, "correct horse"));
-        response.EnsureSuccessStatusCode();
-        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
-        Assert.NotNull(auth);
-        return auth;
-    }
-
-    private static async Task<HttpClient> CreateAuthenticatedClientAsync(
-        WebApplicationFactory<Program> factory, string email = "test@example.com")
-    {
-        var client = factory.CreateClient();
-        var auth = await RegisterAsync(client, email);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
-        return client;
-    }
-
-    private static async Task<CampaignResponse> CreateCampaignAsync(HttpClient client, string name)
-    {
-        using var response = await client.PostAsJsonAsync("/api/campaigns", new CreateCampaignRequest(name, ""));
-        response.EnsureSuccessStatusCode();
-        var campaign = await response.Content.ReadFromJsonAsync<CampaignResponse>();
-        Assert.NotNull(campaign);
-        return campaign;
-    }
-
-    private static async Task<CampaignResponse> JoinAsync(HttpClient client, string inviteCode)
-    {
-        using var response = await client.PostAsJsonAsync("/api/campaigns/join", new JoinCampaignRequest(inviteCode));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var campaign = await response.Content.ReadFromJsonAsync<CampaignResponse>();
-        Assert.NotNull(campaign);
-        return campaign;
-    }
-
     private async Task AssertInvalidRequest(CreateCampaignRequest request, string field)
     {
         using var factory = CreateFactory();
@@ -655,23 +532,5 @@ public sealed class CampaignApiTests : IDisposable
         var campaigns = await client.GetFromJsonAsync<CampaignResponse[]>("/api/campaigns");
         Assert.NotNull(campaigns);
         Assert.Empty(campaigns);
-    }
-
-    private WebApplicationFactory<Program> CreateFactory(string environment = "Development") =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment(environment);
-            builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:Campaigns"] =
-                        $"Data Source={Path.Combine(directory, "test.db")};Pooling=False",
-                    ["Storage:UploadsPath"] = Path.Combine(directory, "uploads")
-                }));
-        });
-
-    public void Dispose()
-    {
-        Directory.Delete(directory, recursive: true);
     }
 }

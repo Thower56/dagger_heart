@@ -26,7 +26,7 @@ Checked items are implemented in the starter; unchecked items remain to be built
 
 - [x] GM and player sign-in/sign-out.
 - [ ] Invite players to a campaign and manage campaign membership.
-- [ ] Assign GM/player roles and character ownership.
+- [x] Assign GM/player roles and character ownership.
 - [ ] Enforce permissions in backend controllers, file downloads, and real-time messages.
 - [ ] Support GM-only, all-player, and selected-player visibility.
 - [ ] Prevent GM secrets from appearing in player responses.
@@ -99,7 +99,7 @@ Checked items are implemented in the starter; unchecked items remain to be built
 - [ ] Add, remove, and update inventory quantities.
 - [ ] Track equipment and equipped items.
 - [ ] Make character and inventory screens usable on phones.
-- [ ] Validate character and inventory changes on the server.
+- [x] Validate character and inventory changes on the server.
 
 ## 8. Lore and discovery
 
@@ -144,7 +144,7 @@ Checked items are implemented in the starter; unchecked items remain to be built
 ## 12. Readiness for actual play
 
 - [ ] Test GM-only and selected-player access boundaries.
-- [ ] Test character ownership and inventory changes.
+- [x] Test character ownership and inventory changes.
 - [ ] Test map marker positions across desktop and mobile layouts.
 - [ ] Test chat reconnection and message recovery.
 - [ ] Add backup and restore for SQLite and uploaded files.

@@ -9,6 +9,8 @@ public sealed class CampaignMap
     public required string FileName { get; set; }
     public required string ContentType { get; set; }
     public long SizeBytes { get; set; }
+    /// <summary>Players can see the map only once the GM reveals it.</summary>
+    public bool IsRevealed { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -18,10 +20,13 @@ public static class MapRules
     public const long MaxFileBytes = 20 * 1024 * 1024;
 }
 
-public sealed record CampaignMapResponse(Guid Id, string Name, DateTime CreatedAt)
+public sealed record CampaignMapResponse(Guid Id, string Name, bool IsRevealed, DateTime CreatedAt)
 {
-    public static CampaignMapResponse From(CampaignMap map) => new(map.Id, map.Name, map.CreatedAt);
+    public static CampaignMapResponse From(CampaignMap map) => new(map.Id, map.Name, map.IsRevealed, map.CreatedAt);
 }
+
+/// <summary>Partial update: omitted fields keep their current value.</summary>
+public sealed record UpdateMapRequest(string? Name, bool? IsRevealed);
 
 public static class MapImageTypes
 {

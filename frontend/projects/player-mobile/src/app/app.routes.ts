@@ -15,5 +15,10 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./pages/campaigns/campaigns-page').then((m) => m.CampaignsPage),
   },
+  {
+    path: 'campaigns/:campaignId',
+    canActivate: [authGuard],
+    loadChildren: () => import('./campaign.routes').then((m) => m.campaignRoutes),
+  },
   { path: '**', redirectTo: 'campaigns' },
 ];

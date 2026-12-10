@@ -50,7 +50,7 @@
     </div>
   }
   @for (campaign of campaigns(); track campaign.id) {
-    <app-campaign-card [campaign]="campaign" />
+    <app-campaign-card [campaign]="campaign" [link]="['/campaigns', campaign.id]" />
   }
 </section>
 

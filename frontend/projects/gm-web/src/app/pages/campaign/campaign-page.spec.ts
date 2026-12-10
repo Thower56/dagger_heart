@@ -23,7 +23,7 @@ const campaign: Campaign = {
   role: 'gm',
   inviteCode: 'ABCDE23456',
 };
-const worldMap: CampaignMap = { id: 'm1', name: 'World', createdAt: '2026-12-02T12:00:00Z' };
+const worldMap: CampaignMap = { id: 'm1', name: 'World', isRevealed: false, createdAt: '2026-12-02T12:00:00Z' };
 
 describe('GM campaign map page', () => {
   let http: HttpTestingController;

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from '../config/api-base-url';
-import { CampaignMap } from '../models/campaign-map';
+import { CampaignMap, UpdateCampaignMap } from '../models/campaign-map';
 
 @Injectable({ providedIn: 'root' })
 export class MapApi {
@@ -17,6 +17,16 @@ export class MapApi {
     form.append('file', file, file.name);
     if (name) form.append('name', name);
     return this.http.post<CampaignMap>(`${this.baseUrl}/campaigns/${campaignId}/maps`, form);
+  }
+
+  /** GM only: rename and/or reveal a map to players. */
+  update(campaignId: string, mapId: string, changes: UpdateCampaignMap) {
+    return this.http.patch<CampaignMap>(`${this.baseUrl}/campaigns/${campaignId}/maps/${mapId}`, changes);
+  }
+
+  /** GM only. */
+  delete(campaignId: string, mapId: string) {
+    return this.http.delete<void>(`${this.baseUrl}/campaigns/${campaignId}/maps/${mapId}`);
   }
 
   /**

@@ -1,0 +1,6 @@
+<h1>{{ campaignStore.campaign()?.name }}</h1>
+<div class="row row-cols-2 g-3">
+  @for (section of sections; track section.path) {
+    <div class="col"><a class="btn btn-outline-primary w-100 py-4" [routerLink]="section.path">{{ section.label }}</a></div>
+  }
+</div>

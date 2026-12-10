@@ -114,9 +114,22 @@ See the [frontend guide](frontend/README.md) for generation commands.
 | POST | `/api/campaigns/join` | Join as a player with `{ "inviteCode": "..." }` |
 | GET | `/api/campaigns/{id}/members` | Members; emails are included only for the GM |
 | DELETE | `/api/campaigns/{id}/members/{playerId}` | GM removes a player, or a player leaves |
-| GET | `/api/campaigns/{id}/maps` | GM: the campaign's maps |
+| GET | `/api/campaigns/{id}/maps` | Maps; players see only revealed ones |
 | POST | `/api/campaigns/{id}/maps` | GM: upload a map (multipart `file`, optional `name`; PNG/JPEG/WebP up to 20 MB) |
-| GET | `/api/campaigns/{id}/maps/{mapId}/image` | GM: the map image |
+| PATCH | `/api/campaigns/{id}/maps/{mapId}` | GM: rename or reveal/hide (`name`, `isRevealed`) |
+| DELETE | `/api/campaigns/{id}/maps/{mapId}` | GM: delete the map and its file |
+| GET | `/api/campaigns/{id}/maps/{mapId}/image` | The map image (players: revealed maps only) |
+| GET | `/api/campaigns/{id}/characters` | Character summaries for every member |
+| POST | `/api/campaigns/{id}/characters` | Create the caller's character (one per member; 409 otherwise) |
+| GET, PUT, DELETE | `/api/campaigns/{id}/characters/{characterId}` | Full sheet; owner or GM only |
+| GET, POST | `/api/campaigns/{id}/characters/{characterId}/items` | Inventory; owner or GM only |
+| PUT, DELETE | `/api/campaigns/{id}/characters/{characterId}/items/{itemId}` | Edit or remove an item; owner or GM only |
+| GET | `/api/campaigns/{id}/quests` | Quests; players see only those marked visible |
+| POST, PUT, DELETE | `/api/campaigns/{id}/quests[/{questId}]` | GM: manage quests |
+| GET | `/api/campaigns/{id}/lore` | Lore; players see `all` entries and `selected` ones unlocked for them |
+| POST, PUT, DELETE | `/api/campaigns/{id}/lore[/{loreId}]` | GM: manage lore and its visibility (`gm`, `all`, `selected` + `playerIds`) |
+| GET | `/api/campaigns/{id}/messages?after=&limit=` | Campaign chat history, oldest first (limit 1-100, default 50) |
+| POST | `/api/campaigns/{id}/messages` | Send a chat message |
 
 All campaign routes require a `Bearer` token. Non-members get 404 rather than 403 so campaign
 ids cannot be probed. Only the GM receives the invite code. Roles serialize as `"gm"` / `"player"`.
